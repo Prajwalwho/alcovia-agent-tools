@@ -11,6 +11,14 @@ app = FastAPI(title="Alcovia Tool Layer")
 
 ROLES = {"teen", "parent", "coach"}
 
+ERROR_LEGEND = (
+    "Errors: forbidden = the caller is unknown or may not act for that student; "
+    "not_found = that ID or record does not exist; "
+    "invalid_request = an argument is missing, malformed or breaks a rule, so read the message "
+    "and explain it to the user; "
+    "needs_clarification = ask the user for the missing detail, then retry."
+)
+
 
 def fail(code: str, message: str) -> dict:
     return {"ok": False, "error": {"code": code, "message": message}}
@@ -21,8 +29,9 @@ def list_tools():
     return [
         {
             "name": t.name,
-            "description": t.description,
-            "input_schema": t.input_schema
+            "description": f"{t.description} {ERROR_LEGEND}",
+            "input_schema": t.input_schema,
+            "parameters": t.input_schema,
         }
         for t in TOOLS.values()
     ]
