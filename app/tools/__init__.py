@@ -1,4 +1,4 @@
-from app.tools import faqs, progress, roadmaps, sessions, students
+from app.tools import actions, faqs, progress, roadmaps, sessions, students
 from app.tools.base import Caller, Tool
 
 TOOLS: dict[str, Tool] = {
@@ -9,6 +9,7 @@ TOOLS: dict[str, Tool] = {
         *sessions.TOOLS,
         *progress.TOOLS,
         *faqs.TOOLS,
+        *actions.TOOLS,
     )
 }
 

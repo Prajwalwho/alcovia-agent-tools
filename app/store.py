@@ -1,3 +1,4 @@
+
 import copy
 import json
 import re
@@ -52,6 +53,8 @@ class Store:
         self.faqs = _load("faqs.json")
         self.tasks = []
         self.feedback = []
+        self.reschedules = []
+
         ACTION_LOG.write_text("", encoding="utf-8")
 
     def log_action(self, tool: str, caller_id: str, role: str, args: dict, result: dict):
