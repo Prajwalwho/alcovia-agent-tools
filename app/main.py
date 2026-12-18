@@ -1,0 +1,55 @@
+from fastapi import FastAPI, Request
+
+from app.errors import ToolError
+from app.store import store
+from app.tools import TOOLS, Caller
+
+app = FastAPI(title="Alcovia Tool Layer")
+
+ROLES = {"teen", "parent", "coach"}
+
+
+def fail(code: str, message: str) -> dict:
+    return {"ok": False, "error": {"code": code, "message": message}}
+
+
+@app.get("/tools")
+def list_tools():
+    return [
+        {"name": t.name, "description": t.description, "input_schema": t.input_schema}
+        for t in TOOLS.values()
+    ]
+
+
+@app.post("/reset")
+def reset():
+    store.reset()
+    return {"ok": True, "data": {"reset": True}}
+
+
+@app.post("/tools/{tool_name}")
+async def call_tool(tool_name: str, request: Request):
+    tool = TOOLS.get(tool_name)
+    if tool is None:
+        return fail("not_found", f"Unknown tool '{tool_name}'. See GET /tools.")
+
+    try:
+        body = await request.json()
+    except Exception:
+        return fail("invalid_request", "Request body must be valid JSON.")
+    if not isinstance(body, dict):
+        return fail("invalid_request", "Request body must be a JSON object.")
+
+    caller_id, role, args = body.get("caller_id"), body.get("role"), body.get("args", {})
+    if not isinstance(caller_id, str) or not caller_id:
+        return fail("invalid_request", "caller_id must be a non-empty string.")
+    if role not in ROLES:
+        return fail("invalid_request", "role must be one of: teen, parent, coach.")
+    if not isinstance(args, dict):
+        return fail("invalid_request", "args must be a JSON object.")
+
+    try:
+        data = tool.handler(store, Caller(caller_id, role), args)
+        return {"ok": True, "data": data}
+    except ToolError as e:
+        return fail(e.code, e.message)
